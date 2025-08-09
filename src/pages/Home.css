@@ -1,0 +1,261 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+:root{
+  --sp-bg:#0b0b0b;
+  --sp-card:#101112;
+  --sp-row-alt:#0c0d0e;
+  --sp-border:rgba(255,255,255,0.08);
+  --sp-text:#e9eaeb;
+  --sp-sub:rgba(255,255,255,0.68);
+  --sp-faint:rgba(255,255,255,0.45);
+  --sp-blue:#69a8ff;      /* Suitor Guy */
+  --sp-green:#10b981;     /* Zorucci / Excellent */
+  --sp-good:#22c55e;
+  --sp-avg:#f59e0b;
+  --sp-poor:#ef4444;
+}
+
+/* wrapper */
+.sp-wrap{
+  padding:12px;
+  color:var(--sp-text);
+  font-family:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+
+/* Tabs & toolbar */
+.sp-tab{
+  background:var(--sp-card)!important;
+  border:1px solid var(--sp-border)!important;
+  color:var(--sp-text)!important;
+}
+.sp-tab--active{
+  box-shadow:inset 0 -2px 0 0 rgba(255,255,255,0.08);
+}
+.sp-toolbar{
+  margin-bottom:8px;
+  background:var(--sp-card);
+  border:1px solid var(--sp-border);
+  border-radius:12px;
+  padding:12px;
+}
+.sp-input .sp-input-pre{
+  background:transparent;
+  border:1px solid var(--sp-border);
+  border-right:none;
+  color:var(--sp-sub);
+}
+.sp-input-control{
+  background:transparent!important;
+  border-left:none!important;
+  border:1px solid var(--sp-border)!important;
+  color:var(--sp-text)!important;
+  height:36px;
+}
+.sp-dd{
+  background:var(--sp-card)!important;
+  border:1px solid var(--sp-border)!important;
+  color:var(--sp-text)!important;
+  height:36px;
+  padding:6px 12px;
+}
+.sp-dd-menu{
+  background:#0f0f10;
+  border:1px solid var(--sp-border);
+}
+.sp-month{
+  background:var(--sp-card);
+  border:1px solid var(--sp-border);
+  color:var(--sp-text);
+  height:36px;
+}
+.sp-btn{
+  background:var(--sp-card)!important;
+  border:1px solid var(--sp-border)!important;
+  color:var(--sp-text)!important;
+  height:36px;
+}
+.sp-btn:hover,
+.sp-tab:hover,
+.sp-dd:hover{
+  filter:brightness(1.05);
+}
+
+/* Card */
+.sp-card{
+  background:var(--sp-card);
+  border:1px solid var(--sp-border);
+  border-radius:12px;
+  overflow:hidden;
+}
+.sp-card-head{
+  padding:12px;
+  border-bottom:1px solid var(--sp-border);
+}
+.sp-title{font-weight:600}
+.sp-sub{font-size:11.5px;color:var(--sp-faint)}
+
+/* Table */
+.sp-table-wrap{padding:8px}
+.sp-table thead th{
+  color:var(--sp-sub);
+  font-weight:600;
+  font-size:11.5px;
+  letter-spacing:.2px;
+  text-transform:uppercase;
+  border-bottom:1px solid var(--sp-border)!important;
+  line-height:1.3;
+  padding-top:10px!important;
+  padding-bottom:10px!important;
+}
+.sp-table tbody td{
+  border:0!important;
+  vertical-align:middle;
+  height:46px;
+  padding-top:10px!important;
+  padding-bottom:10px!important;
+  font-size:13px;
+  line-height:1.3;
+}
+.sp-row{
+  cursor:pointer;
+  box-shadow:inset 0 -1px 0 0 var(--sp-border);
+}
+.sp-row--alt{background:var(--sp-row-alt)}
+.sp-row:hover{background:rgba(255,255,255,0.03)}
+.sp-chevron{color:var(--sp-faint);width:36px}
+
+/* Store cell */
+.sp-store-title{
+  font-weight:600;
+  font-size:14px;
+  color:var(--sp-text);
+  line-height:1.1;
+  margin-bottom:2px;
+}
+.sp-store-brand{
+  font-size:11.5px;
+  line-height:1;
+}
+.sp-store-brand.sg{color:var(--sp-blue)}
+.sp-store-brand.zr{color:var(--sp-green)}
+
+/* Revenue cell (amount + target line) */
+.sp-revenue-main{
+  font-weight:600;
+  font-size:14px;
+  color:var(--sp-text);
+  line-height:1.1;
+  margin-bottom:2px;
+}
+.sp-revenue-sub{
+  font-size:11.5px;
+  color:var(--sp-faint);
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+
+/* Target Achieved (screenshot style) */
+.sp-target-main{
+  font-weight:600;
+  font-size:14px;
+  color:var(--sp-text);
+  line-height:1.1;
+}
+.sp-target-sub{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  margin-top:2px;
+  font-size:11.5px;
+  color:var(--sp-good);
+}
+.sp-target-sub.down{ color: var(--sp-poor); }
+.arrow-up{ color: var(--sp-good); font-size:11px; line-height:0; }
+.arrow-down{ color: var(--sp-poor); font-size:11px; line-height:0; }
+.arrow-up.tiny, .arrow-down.tiny{ font-size:11px; line-height:0; }
+
+/* (Legacy delta styles if you reuse them elsewhere) */
+.sp-delta{
+  margin-top:2px;
+  font-size:11.5px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.sp-delta.ok{color:var(--sp-good)}
+.sp-delta.bad{color:var(--sp-poor)}
+.sp-delta-arrow{font-size:11px}
+
+/* ✓✓ color */
+.sp-tick{font-size:11px;letter-spacing:1px}
+.sp-tick--ok{color:var(--sp-good)}
+.sp-tick--bad{color:var(--sp-poor)}
+
+/* Colored numbers */
+.t-red{color:var(--sp-poor)}
+.t-green{color:var(--sp-green)}
+
+/* Performance pill */
+.sp-pill{
+  padding:3px 8px;
+  border-radius:9999px;
+  background:rgba(255,255,255,0.06);
+  font-weight:600;
+  font-size:11.5px;
+}
+.sp-excellent{color:var(--sp-green)}
+.sp-good{color:var(--sp-good)}
+.sp-average{color:var(--sp-avg)}
+.sp-poor{color:var(--sp-poor)}
+
+/* Expanded panel */
+.sp-expand-row td{padding-top:0!important}
+.sp-expand{
+  margin:6px 0 12px 0;
+  padding:12px;
+  border:1px solid var(--sp-border);
+  background:#0f1011;
+  border-radius:10px;
+}
+.sp-sec-title{
+  color:var(--sp-sub);
+  margin-bottom:6px;
+  font-size:11.5px;
+}
+.sp-kv{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  padding:6px 0;
+  border-bottom:1px dashed var(--sp-border);
+}
+.sp-kv:last-child{border-bottom:0}
+.sp-kv span{color:var(--sp-faint)}
+
+/* === Scrollable table + sticky header === */
+.sp-table-viewport{
+  /* set how much of the card’s height the table can use */
+  max-height: 520px;            /* tweak as you like */
+  overflow: auto;
+  border-radius: 8px;
+}
+
+/* keep header visible while body scrolls */
+.sp-table-viewport .sp-table thead th{
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--sp-card);   /* solid bg so content doesn’t bleed through */
+  box-shadow: 0 1px 0 0 var(--sp-border);
+}
+
+/* optional: nicer scrollbars */
+.sp-table-viewport::-webkit-scrollbar{ width:8px; height:8px; }
+.sp-table-viewport::-webkit-scrollbar-thumb{
+  background: rgba(255,255,255,0.2);
+  border-radius: 4px;
+}
+
+/* optional: minimize column jiggle when scrolling */
+.sp-table{ table-layout: auto; }

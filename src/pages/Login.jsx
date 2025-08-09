@@ -333,7 +333,7 @@ const LoginPage = () => {
         localStorage.setItem('userEmail', formData.email);
         
         // Navigate to home page
-        navigate('/home');
+        navigate('/');
       } else {
         // Failed login
         setLoginError('Invalid email or password. Please try again.');

@@ -1,429 +1,308 @@
 // StoreInsights.jsx
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import {
   Container, Row, Col, Button, ButtonGroup, InputGroup,
-  Form, Dropdown, Table, Badge
+  Form, Dropdown, Table
 } from "react-bootstrap";
 import {
-  FaSearch, FaChevronDown, FaChevronUp,
-  FaArrowUp, FaArrowDown, FaDownload, FaFilter
+  FaSearch, FaChevronDown, FaChevronRight, FaDownload, FaFilter, FaArrowUp, FaArrowDown
 } from "react-icons/fa";
+import "./Home.css";
 import HeroHeader from "../components/Header";
 import StatsCards from "../components/StatsCards";
 
-// ------- Mini theme (inline styles) -------
-const colors = {
-  pageBg: "#0b0b0b",
-  card: "#121314",
-  border: "rgba(255,255,255,0.08)",
-  text: "#eaeaea",
-  sub: "rgba(255,255,255,0.65)",
-  faint: "rgba(255,255,255,0.45)",
-  good: "#22c55e",
-  avg: "#f59e0b",
-  poor: "#ef4444",
-  chip: "rgba(255,255,255,0.06)",
-};
+/* ---------- Helpers ---------- */
+const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+const perfLabel = (v) => (v >= 85 ? "Excellent" : v >= 70 ? "Good" : v >= 50 ? "Average" : "Poor");
 
-// badge helper
-const perfBadge = (score) => {
-  const txt = score >= 80 ? "Excellent"
-    : score >= 65 ? "Good"
-    : score >= 45 ? "Average"
-    : "Poor";
-  const bg =
-    txt === "Excellent" ? "#10b981" :
-    txt === "Good" ? "#22c55e" :
-    txt === "Average" ? "#f59e0b" : "#ef4444";
-  return <Badge style={{ background: bg }}>{txt}</Badge>;
-};
-
-// trend chip
-const Trend = ({ v = 0 }) => {
-  const up = v >= 0;
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        gap: 6,
-        alignItems: "center",
-        fontSize: 12,
-        padding: "2px 8px",
-        borderRadius: 6,
-        background: colors.chip,
-        border: `1px solid ${colors.border}`,
-        color: colors.text,
-      }}
-    >
-      {up ? <FaArrowUp size={12} /> : <FaArrowDown size={12} />}
-      <span>{Math.abs(v).toFixed(1)}%</span>
-      <span style={{ color: colors.faint }}>vs LY</span>
-    </span>
-  );
-};
-
-// sample rows (replace with API data)
-const SAMPLE = [
-  {
-    id: 1, store: "Kottayam", revenue: 864653, qty: 470, target: 471,
-    walkins: 365, bills: 325, conv: 86.1, rpu: 92.7, trend: 5.4,
-    manager: "Athul KR", phone: "+91 773593 2674", city: "Kottayam",
-    positive: 92.4, saleSheet: 56.1, saleGrowth: 9.8
-  },
-  {
-    id: 2, store: "Ernakulam", revenue: 764123, qty: 420, target: 470,
-    walkins: 355, bills: 285, conv: 68.7, rpu: 88.9, trend: -3.1,
-    manager: "Anas MJ", phone: "+91 88475 23450", city: "Kochi",
-    positive: 88.1, saleSheet: 52.7, saleGrowth: 6.2
-  },
-  {
-    id: 3, store: "Trivandrum", revenue: 598540, qty: 364, target: 390,
-    walkins: 330, bills: 211, conv: 53.7, rpu: 81.2, trend: -5.7,
-    manager: "Sujith MS", phone: "+91 98470 12345", city: "TVM",
-    positive: 76.2, saleSheet: 49.1, saleGrowth: -1.3
-  },
+/* ---------- Sample data (replace with API) ---------- */
+const ROWS = [
+  { id:1, store:"Thrissur",       brand:"Suitor Guy", revenue:1115673, qty:470, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:380, bills:325, conversion:86.1, rating:86.1 },
+  { id:2, store:"Palakkad",       brand:"Suitor Guy", revenue:845673,  qty:470, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:380, bills:325, conversion:86.1, rating:86.1 },
+  { id:3, store:"Edappal",        brand:"Suitor Guy", revenue:845673,  qty:470, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:380, bills:325, conversion:86.1, rating:86.1 },
+  { id:4, store:"Vadakara",       brand:"Suitor Guy", revenue:845673,  qty:411, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:373, bills:358, conversion:54.1, rating:86.1 },
+  { id:5, store:"Kalpetta",       brand:"Suitor Guy", revenue:845673,  qty:411, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:373, bills:358, conversion:54.1, rating:86.1 },
+  { id:6, store:"Kannur",         brand:"Suitor Guy", revenue:845673,  qty:354, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:356, bills:311, conversion:53.7, rating:86.1 },
+  { id:7, store:"Trivandrum",     brand:"Suitor Guy", revenue:845673,  qty:354, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:356, bills:311, conversion:53.7, rating:86.1 },
+  { id:8, store:"Edappally",      brand:"Zorucci",    revenue:845673,  qty:384, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:301, bills:256, conversion:76.1, rating:86.1 },
+  { id:9,  store:"Kottakkal",     brand:"Zorucci",    revenue:845673,  qty:384, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:301, bills:256, conversion:76.1, rating:86.1 },
+  { id:10, store:"Perinthalmanna",brand:"Zorucci",    revenue:845673,  qty:259, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:256, bills:244, conversion:92.4, rating:86.1 },
+  { id:11, store:"Manjeri",       brand:"Zorucci",    revenue:845673,  qty:332, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:304, bills:298, conversion:94.1, rating:86.1 },
 ];
 
 export default function StoreInsights() {
   const [query, setQuery] = useState("");
   const [storeFilter, setStoreFilter] = useState("All Stores");
   const [perfFilter, setPerfFilter] = useState("All Performance");
-  const [expanded, setExpanded] = useState(new Set()); // row ids
+  const [month, setMonth] = useState("2025-07");
+  const [expanded, setExpanded] = useState(() => new Set());
+
+  const storeOptions = useMemo(
+    () => ["All Stores", ...Array.from(new Set(ROWS.map((r) => r.store)))],
+    []
+  );
 
   const filtered = useMemo(() => {
-    return SAMPLE.filter((r) => {
-      const q = query.trim().toLowerCase();
-      const matchQ =
-        !q ||
-        r.store.toLowerCase().includes(q) ||
-        r.manager.toLowerCase().includes(q);
-      const perfScore = r.conv; // use conversion as performance proxy
-      const perfBucket =
-        perfScore >= 80 ? "Excellent" :
-        perfScore >= 65 ? "Good" :
-        perfScore >= 45 ? "Average" : "Poor";
-      const matchPerf =
-        perfFilter === "All Performance" || perfFilter === perfBucket;
-      const matchStore =
-        storeFilter === "All Stores" || storeFilter === r.store;
-      return matchQ && matchPerf && matchStore;
+    const q = query.trim().toLowerCase();
+    return ROWS.filter((r) => {
+      const textMatch = !q || r.store.toLowerCase().includes(q) || (r.brand || "").toLowerCase().includes(q);
+      const label = perfLabel(Number(r.conversion || 0));
+      const perfMatch = perfFilter === "All Performance" || label === perfFilter;
+      const storeMatch = storeFilter === "All Stores" || r.store === storeFilter;
+      return textMatch && perfMatch && storeMatch;
     });
   }, [query, storeFilter, perfFilter]);
 
-  const toggleRow = (id) => {
-    const next = new Set(expanded);
-    next.has(id) ? next.delete(id) : next.add(id);
-    setExpanded(next);
-  };
-
-  // helpers
-  const fmt = (n) =>
-    n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
-
-  const headerChip = (label) => (
-    <span style={{ fontSize: 12, color: colors.faint }}>{label}</span>
-  );
+  const toggleRow = useCallback((id) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }, []);
 
   return (
-   <>
-   <HeroHeader/>
-   <StatsCards/>
-      <div style={{ background: colors.pageBg, minHeight: "100vh", paddingBottom: 24 }}>
-        <Container fluid style={{ padding: 12 }}>
-          {/* Top Tabs */}
-          <Row className="mb-3">
+    <>
+      <HeroHeader />
+      <StatsCards />
+
+      <div style={{ background: "#0b0b0b", minHeight: "100vh" }}>
+        <Container fluid className="sp-wrap">
+          {/* Tabs */}
+          <Row className="mb-2">
             <Col>
-              <ButtonGroup>
-                <Button
-                  style={{
-                    background: colors.card,
-                    border: `1px solid ${colors.border}`,
-                    color: colors.text,
-                  }}
-                  size="sm"
-                  active
-                >
-                  OVERVIEW
-                </Button>
-                <Button
-                  style={{
-                    background: colors.card,
-                    border: `1px solid ${colors.border}`,
-                    color: colors.text,
-                  }}
-                  size="sm"
-                >
-                  STORE INSIGHTS
-                </Button>
+              <ButtonGroup size="sm" aria-label="Primary tabs">
+                <Button type="button" className="sp-tab sp-tab--active">OVERVIEW</Button>
+                <Button type="button" className="sp-tab">STORE INSIGHTS</Button>
               </ButtonGroup>
             </Col>
           </Row>
-  
+
           {/* Toolbar */}
-          <Row
-            className="g-2 mb-3"
-            style={{
-              background: colors.card,
-              border: `1px solid ${colors.border}`,
-              borderRadius: 12,
-              padding: 12,
-              color: colors.text,
-            }}
-          >
+          <Row className="g-2 sp-toolbar" role="region" aria-label="Filters">
             <Col xs={12} md={4}>
-              <InputGroup>
-                <InputGroup.Text
-                  style={{
-                    background: "transparent",
-                    color: colors.sub,
-                    border: `1px solid ${colors.border}`,
-                    borderRight: "none",
-                  }}
-                >
+              <InputGroup className="sp-input">
+                <InputGroup.Text className="sp-input-pre">
                   <FaSearch />
                 </InputGroup.Text>
                 <Form.Control
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search Store, Names, Managers…"
-                  style={{
-                    background: "transparent",
-                    color: colors.text,
-                    border: `1px solid ${colors.border}`,
-                    borderLeft: "none",
-                  }}
+                  placeholder="Search Store Names, Managers…"
+                  className="sp-input-control"
+                  aria-label="Search"
                 />
               </InputGroup>
             </Col>
-  
-            <Col xs={12} md="auto">
+
+            <Col xs="auto">
               <Dropdown onSelect={(k) => setStoreFilter(k || "All Stores")}>
-                <Dropdown.Toggle
-                  size="sm"
-                  style={{
-                    background: colors.card,
-                    border: `1px solid ${colors.border}`,
-                    color: colors.text,
-                  }}
-                >
-                  {storeFilter}
-                </Dropdown.Toggle>
-                <Dropdown.Menu variant="dark">
-                  <Dropdown.Item eventKey="All Stores">All Stores</Dropdown.Item>
-                  {SAMPLE.map((r) => (
-                    <Dropdown.Item key={r.id} eventKey={r.store}>
-                      {r.store}
+                <Dropdown.Toggle className="sp-dd">{storeFilter}</Dropdown.Toggle>
+                <Dropdown.Menu variant="dark" className="sp-dd-menu">
+                  {storeOptions.map((name) => (
+                    <Dropdown.Item key={name} eventKey={name}>
+                      {name}
                     </Dropdown.Item>
                   ))}
                 </Dropdown.Menu>
               </Dropdown>
             </Col>
-  
-            <Col xs={12} md="auto">
+
+            <Col xs="auto">
               <Dropdown onSelect={(k) => setPerfFilter(k || "All Performance")}>
-                <Dropdown.Toggle
-                  size="sm"
-                  style={{
-                    background: colors.card,
-                    border: `1px solid ${colors.border}`,
-                    color: colors.text,
-                  }}
-                >
-                  {perfFilter}
-                </Dropdown.Toggle>
-                <Dropdown.Menu variant="dark">
-                  {["All Performance", "Excellent", "Good", "Average", "Poor"].map(
-                    (p) => (
-                      <Dropdown.Item key={p} eventKey={p}>
-                        {p}
-                      </Dropdown.Item>
-                    )
-                  )}
+                <Dropdown.Toggle className="sp-dd">{perfFilter}</Dropdown.Toggle>
+                <Dropdown.Menu variant="dark" className="sp-dd-menu">
+                  {["All Performance", "Excellent", "Good", "Average", "Poor"].map((p) => (
+                    <Dropdown.Item key={p} eventKey={p}>
+                      {p}
+                    </Dropdown.Item>
+                  ))}
                 </Dropdown.Menu>
               </Dropdown>
             </Col>
-  
-            <Col xs={12} md="auto">
+
+            <Col xs="auto">
               <Form.Control
                 type="month"
-                defaultValue="2025-07"
-                style={{
-                  background: colors.card,
-                  color: colors.text,
-                  border: `1px solid ${colors.border}`,
-                }}
-                size="sm"
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
+                className="sp-month"
+                aria-label="Select Month"
               />
             </Col>
-  
+
             <Col xs="auto" className="ms-auto">
-              <Button
-                size="sm"
-                style={{
-                  background: colors.card,
-                  border: `1px solid ${colors.border}`,
-                  color: colors.text,
-                  marginRight: 8,
-                }}
-              >
+              <Button type="button" className="sp-btn">
                 <FaFilter style={{ marginRight: 6 }} />
                 Filters
               </Button>
-              <Button
-                size="sm"
-                style={{
-                  background: colors.card,
-                  border: `1px solid ${colors.border}`,
-                  color: colors.text,
-                }}
-              >
+              <Button type="button" className="sp-btn ms-2">
                 <FaDownload style={{ marginRight: 6 }} />
                 Export
               </Button>
             </Col>
           </Row>
-  
-          {/* Table Card */}
-          <div
-            style={{
-              background: colors.card,
-              border: `1px solid ${colors.border}`,
-              borderRadius: 12,
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                padding: 12,
-                borderBottom: `1px solid ${colors.border}`,
-                color: colors.text,
-              }}
-            >
-              <div style={{ fontWeight: 600 }}>Store Performance</div>
-              <div style={{ fontSize: 12, color: colors.faint }}>
-                {headerChip("July 2025")} • {headerChip(`${filtered.length} stores`)}
+
+          {/* Card */}
+          <div className="sp-card">
+            <div className="sp-card-head">
+              <div className="sp-title">Store Performance</div>
+              <div className="sp-sub">
+                {new Date(`${month}-01`).toLocaleString("en-IN", { month: "long", year: "numeric" })} • {filtered.length} stores
               </div>
             </div>
-  
-            <div style={{ padding: 8 }}>
-              <Table responsive hover variant="dark" borderless size="sm">
-                <thead style={{ color: colors.sub }}>
-                  <tr>
-                    <th style={{ width: 36 }}></th>
-                    <th>Store</th>
-                    <th>Revenue</th>
-                    <th>Quantity</th>
-                    <th>Target Achieved</th>
-                    <th>Walk-ins</th>
-                    <th>Total Bills</th>
-                    <th>Conversion</th>
-                    <th>RPU</th>
-                    <th>Trend</th>
-                    <th>Performance</th>
-                  </tr>
-                </thead>
-                <tbody style={{ color: colors.text }}>
-                  {filtered.map((r) => {
-                    const open = expanded.has(r.id);
-                    return (
-                      <React.Fragment key={r.id}>
-                        <tr
-                          style={{ cursor: "pointer" }}
-                          onClick={() => toggleRow(r.id)}
-                        >
-                          <td style={{ color: colors.faint }}>
-                            {open ? <FaChevronUp /> : <FaChevronDown />}
-                          </td>
-                          <td>
-                            <div style={{ fontWeight: 600 }}>{r.store}</div>
-                            <div style={{ fontSize: 12, color: colors.faint }}>
-                              Manager: {r.manager}
-                            </div>
-                          </td>
-                          <td>₹{fmt(r.revenue)}</td>
-                          <td>{r.qty}</td>
-                          <td>{r.target}</td>
-                          <td>{r.walkins}</td>
-                          <td>{r.bills}</td>
-                          <td>{r.conv.toFixed(1)}%</td>
-                          <td>{r.rpu.toFixed(1)}%</td>
-                          <td>
-                            <Trend v={r.trend} />
-                          </td>
-                          <td>{perfBadge(r.conv)}</td>
-                        </tr>
-  
-                        {open && (
-                          <tr>
-                            <td />
-                            <td colSpan={10}>
-                              {/* Expanded panel */}
-                              <div
-                                style={{
-                                  margin: "6px 0 12px 0",
-                                  padding: 12,
-                                  borderRadius: 10,
-                                  border: `1px solid ${colors.border}`,
-                                  background: "#0f1011",
-                                }}
-                              >
-                                <Row className="g-3">
-                                  <Col md={4}>
-                                    <div style={{ color: colors.sub, marginBottom: 6 }}>
-                                      Store Details
-                                    </div>
-                                    <div style={{ fontSize: 13 }}>
-                                      <div>
-                                        <span style={{ color: colors.faint }}>City:</span>{" "}
-                                        {r.city}
-                                      </div>
-                                      <div>
-                                        <span style={{ color: colors.faint }}>Manager:</span>{" "}
-                                        {r.manager}
-                                      </div>
-                                      <div>
-                                        <span style={{ color: colors.faint }}>Contact:</span>{" "}
-                                        {r.phone}
-                                      </div>
-                                    </div>
-                                  </Col>
-  
-                                  <Col md={4}>
-                                    <div style={{ color: colors.sub, marginBottom: 6 }}>
-                                      Performance Metric
-                                    </div>
-                                    <div style={{ fontSize: 13 }}>
-                                      <div>Avg Deal Size: ₹{fmt(Math.round(r.revenue / Math.max(1, r.bills)))}</div>
-                                      <div>Avg Daily Walk-ins: {Math.round(r.walkins / 30)}</div>
-                                      <div>Conversion Rate: {r.conv.toFixed(1)}%</div>
-                                      <div>RPU: {r.rpu.toFixed(1)}%</div>
-                                    </div>
-                                  </Col>
-  
-                                  <Col md={4}>
-                                    <div style={{ color: colors.sub, marginBottom: 6 }}>
-                                      Sales
-                                    </div>
-                                    <div style={{ fontSize: 13 }}>
-                                      <div>Sheet: {r.saleSheet}%</div>
-                                      <div>Sale Growth: {r.saleGrowth}%</div>
-                                      <div>Positive Reviews: {r.positive}%</div>
-                                    </div>
-                                  </Col>
-                                </Row>
+
+            <div className="sp-table-wrap">
+              {/* viewport makes only the table body scroll; header stays sticky via CSS */}
+              <div className="sp-table-viewport">
+                <Table hover variant="dark" borderless size="sm" className="sp-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 36 }} />
+                      <th>Store</th>
+                      <th>Revenue</th>
+                      <th>Quantity</th>
+                      <th>Target Achieved</th>
+                      <th>Walk-ins</th>
+                      <th>Total Bills</th>
+                      <th>Conversion %</th>
+                      <th>Rating</th>
+                      <th>Performance</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filtered.map((r, i) => {
+                      const open = expanded.has(r.id);
+                      const label = perfLabel(Number(r.conversion || 0));
+                      const conversion = Number(r.conversion || 0);
+                      const rating = Number(r.rating || 0);
+                      const achieved = Number(r.targetAchieved || 0);
+                      const planned = Number(r.targetPlanned || 0);
+                      const isUp = achieved >= planned;
+
+                      return (
+                        <React.Fragment key={r.id}>
+                          <tr
+                            className={`sp-row ${i % 2 ? "sp-row--alt" : ""}`}
+                            onClick={() => toggleRow(r.id)}
+                            role="button"
+                            aria-expanded={open}
+                          >
+                            <td className="sp-chevron">
+                              {open ? <FaChevronDown /> : <FaChevronRight />}
+                            </td>
+
+                            {/* Store + brand line */}
+                            <td>
+                              <div className="sp-store-title">{r.store}</div>
+                              <div className={`sp-store-brand ${(r.brand || "").toLowerCase() === "zorucci" ? "zr" : "sg"}`}>
+                                {r.brand}
                               </div>
                             </td>
+
+                            {/* Revenue + target line with trend arrow */}
+                            <td>
+                              <div className="sp-revenue-main">₹{fmt(r.revenue)}</div>
+                              <div className="sp-revenue-sub">
+                                Target: ₹{fmt(r.targetAmount)}
+                                {Number(r.targetTrend || 0) >= 0 ? (
+                                  <FaArrowUp className="arrow-up" />
+                                ) : (
+                                  <FaArrowDown className="arrow-down" />
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Quantity */}
+                            <td>{r.qty}</td>
+
+                            {/* Target Achieved (screenshot style) */}
+                            <td>
+                              <div className="sp-target-main">{achieved}</div>
+                              <div className={`sp-target-sub ${isUp ? "up" : "down"}`}>
+                                <span>Target : {planned}</span>
+                                {isUp ? (
+                                  <FaArrowUp className="arrow-up tiny" />
+                                ) : (
+                                  <FaArrowDown className="arrow-down tiny" />
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Walk-ins & Bills */}
+                            <td>{r.walkins}</td>
+                            <td>{r.bills}</td>
+
+                            {/* Conversion colored */}
+                            <td className={conversion >= 90 ? "t-green" : conversion < 60 ? "t-red" : ""}>
+                              {conversion.toFixed(1)}%
+                            </td>
+
+                            {/* Rating */}
+                            <td>{rating.toFixed(1)}%</td>
+
+                            {/* Performance pill */}
+                            <td>
+                              <span className={`sp-pill sp-${label.toLowerCase()}`}>{label}</span>
+                            </td>
                           </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-              </Table>
+
+                          {open && (
+                            <tr className="sp-expand-row">
+                              <td />
+                              <td colSpan={9}>
+                                <div className="sp-expand">
+                                  <Row className="g-3">
+                                    <Col md={4}>
+                                      <div className="sp-sec-title">Store Details</div>
+                                      <div className="sp-kv"><span>Brand</span><b>{r.brand}</b></div>
+                                      <div className="sp-kv"><span>Contact</span><b>—</b></div>
+                                    </Col>
+
+                                    <Col md={4}>
+                                      <div className="sp-sec-title">Performance Metrics</div>
+                                      <div className="sp-kv">
+                                        <span>Avg Deal Size</span>
+                                        <b>₹{fmt(Math.round((r.revenue || 0) / Math.max(1, r.bills || 0)))}</b>
+                                      </div>
+                                      <div className="sp-kv">
+                                        <span>Avg Daily Walk-ins</span>
+                                        <b>{Math.round((r.walkins || 0) / 30)}</b>
+                                      </div>
+                                      <div className="sp-kv"><span>Conversion</span><b>{conversion.toFixed(1)}%</b></div>
+                                      <div className="sp-kv"><span>Rating</span><b>{rating.toFixed(1)}%</b></div>
+                                    </Col>
+
+                                    <Col md={4}>
+                                      <div className="sp-sec-title">Sale</div>
+                                      <div className="sp-kv"><span>Target</span><b>₹{fmt(r.targetAmount)}</b></div>
+                                      <div className="sp-kv">
+                                        <span>Sheet Achieved</span>
+                                        <b>
+                                          {Math.min(100, Math.round(((r.revenue || 0) / Math.max(1, r.targetAmount || 0)) * 100))}%
+                                        </b>
+                                      </div>
+                                      <div className="sp-kv">
+                                        <span>Status</span>
+                                        <b className={`sp-${label.toLowerCase()}`}>{label}</b>
+                                      </div>
+                                    </Col>
+                                  </Row>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              </div>
             </div>
           </div>
         </Container>
       </div>
-   </>
+    </>
   );
 }
