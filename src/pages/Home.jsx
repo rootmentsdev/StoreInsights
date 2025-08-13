@@ -1,5 +1,5 @@
 // StoreInsights.jsx
-import React, { useMemo, useState, useCallback } from "react";
+import React, { useMemo, useState, useCallback, useEffect } from "react";
 import {
   Container, Row, Col, Button, ButtonGroup, InputGroup,
   Form, Dropdown, Table, ButtonToolbar
@@ -12,35 +12,90 @@ import "./Home.css";
 import HeroHeader from "../components/Header";
 import StatsCards from "../components/StatsCards";
 
-/* ---------- Helpers ---------- */
+/* ---------- Helpers (unchanged UI) ---------- */
 const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
 const perfLabel = (v) => (v >= 85 ? "Excellent" : v >= 70 ? "Good" : v >= 50 ? "Average" : "Poor");
 
-/* ---------- Exact table data (demo) ---------- */
-/* NOTE: keep shapes identical to screenshot; adjust values via API later */
+/* === FIXED: Sheets config + tiny fetcher === */
+const SHEET_ID = "1EWhSL3ayUj5wMQVf8Y5hb7gif0Wx1CK6eTxuDCyo4lw";
+const RANGE = "API!A1:O";
+const API_KEY = import.meta?.env?.VITE_GOOGLE_API_KEY; // Fixed: Removed process.env
+const num = (v) => (v === "" || v == null ? 0 : Number(String(v).replace(/[,₹]/g, "")));
+
+async function fetchSheetRows() {
+  // Add check for API key
+  if (!API_KEY) {
+    console.warn('Google Sheets API key not found in environment variables');
+    return [];
+  }
+  
+  try {
+    const url =
+      `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(RANGE)}?key=${API_KEY}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Sheets API ${res.status}: ${res.statusText}`);
+    const data = await res.json();
+    const values = data.values || [];
+    if (!values.length) return [];
+
+    const [header, ...rows] = values;
+    const H = header.map(h => (h || "").trim());
+
+    return rows
+      .map(r => Object.fromEntries(H.map((k, i) => [k, r[i] ?? ""])))
+      .map((r, i) => ({
+        id: i + 1,
+        store: r["Store"],
+        manager: r["Manager"],
+        brand: r["Brand"],
+        revenue: num(r["Revenue"]),
+        qty: num(r["Qty"]),
+        yoy: num(r["YoY"]),
+        walkins: num(r["Walkins"]),
+        bills: num(r["Bills"]),
+        conversion: num(r["Conversion %"]),
+        abs: num(r["ABS"]),
+        rating: num(r["Rating"]),
+        targetAmount: num(r["Target Amount"]),
+        targetPlanned: num(r["Target Planned"]),
+        targetAchieved: num(r["Target Achieved"]),
+        targetTrend: num(r["Target Trend"]),
+      }))
+      .filter(x => x.store && x.store.toUpperCase() !== "TOTAL");
+  } catch (error) {
+    console.error('Error fetching sheet data:', error);
+    return [];
+  }
+}
+
+/* ---------- Demo data kept as fallback ---------- */
 const ROWS = [
-  { id:1, store:"Kottayam",       manager:"Sudheesh", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:86.1, abs:1.95, rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:2, store:"Perumbavoor",    manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:479, yoy:56, walkins:323, bills:300, conversion:84.9, abs:1.42, rating:86.1, perf:"Good", targetAmount:1026479, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:3, store:"Edappally",      manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:86.8, abs:1.26, rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:4, store:"Chavakkad",      manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1464712, qty:470, yoy:59, walkins:300, bills:320, conversion:86.1, abs:1.4,  rating:86.1, perf:"Good", targetAmount:1019876, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:5, store:"Thrissur",       manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:84.1, abs:2.1,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:6, store:"Palakkad",       manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:84.7, abs:1.2,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:7, store:"Edappal",        manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:464, yoy:56, walkins:323, bills:300, conversion:84.3, abs:2.6,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:8, store:"Vadakara",       manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.9, abs:2.8,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:9, store:"Kottakkal",      manager:"Zorucci",    brand:"Zorucci",    revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.9, abs:2.6,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:10, store:"Perinthalmanna",manager:"Zorucci",    brand:"Zorucci",    revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.3, abs:2.3,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:11, store:"Manjeri",       manager:"Zorucci",    brand:"Zorucci",    revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.6, abs:2.8,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:12, store:"Kozhikode",     manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:447, yoy:56, walkins:312, bills:290, conversion:84.2, abs:2.0,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:13, store:"Kalpetta",      manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:447, yoy:56, walkins:312, bills:290, conversion:84.2, abs:2.1,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:14, store:"Kannur",        manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:439, yoy:56, walkins:312, bills:290, conversion:82.7, abs:2.6,  rating:86.1, perf:"Average", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:15, store:"Trivandrum",    manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:439, yoy:56, walkins:312, bills:290, conversion:81.5, abs:2.2,  rating:86.1, perf:"Average", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
-  { id:16, store:"Edappally",     manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:84.3, abs:2.8,  rating:86.1, perf:"Excellent", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:1 },
-  { id:17, store:"Kottakkal",     manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:84.9, abs:2.6,  rating:86.1, perf:"Excellent", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:1 },
-  { id:18, store:"Perinthalmanna",manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:64.3, abs:2.6,  rating:86.1, perf:"Average", targetAmount:1026679, targetPlanned:475, targetAchieved:459, targetTrend:-1 },
-  { id:19, store:"Manjeri",       manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:64.2, abs:2.8,  rating:86.1, perf:"Poor", targetAmount:1026679, targetPlanned:475, targetAchieved:439, targetTrend:-1 },
+  { id:1, store:"Kottayam", manager:"Sudheesh", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:86.1, abs:1.95, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:2, store:"Perumbavoor", manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:479, yoy:56, walkins:323, bills:300, conversion:84.9, abs:1.42, rating:86.1, targetAmount:1026479, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:3, store:"Edappally", manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:86.8, abs:1.26, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:4, store:"Chavakkad", manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1464712, qty:470, yoy:59, walkins:300, bills:320, conversion:86.1, abs:1.4, rating:86.1, targetAmount:1019876, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:5, store:"Thrissur", manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:84.1, abs:2.1, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:6, store:"Palakkad", manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:84.7, abs:1.2, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:7, store:"Edappal", manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:464, yoy:56, walkins:323, bills:300, conversion:84.3, abs:2.6, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:8, store:"Vadakara", manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.9, abs:2.8, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:9, store:"Kottakkal", manager:"Zorucci", brand:"Zorucci", revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.9, abs:2.6, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:10, store:"Perinthalmanna", manager:"Zorucci", brand:"Zorucci", revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.3, abs:2.3, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:11, store:"Manjeri", manager:"Zorucci", brand:"Zorucci", revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.6, abs:2.8, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:12, store:"Kozhikode", manager:"Vishnu", brand:"Suitor Guy", revenue:1465273, qty:447, yoy:56, walkins:312, bills:290, conversion:84.2, abs:2.0, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:13, store:"Kalpetta", manager:"Vishnu", brand:"Suitor Guy", revenue:1465273, qty:447, yoy:56, walkins:312, bills:290, conversion:84.2, abs:2.1, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:14, store:"Kannur", manager:"Vishnu", brand:"Suitor Guy", revenue:1465273, qty:439, yoy:56, walkins:312, bills:290, conversion:82.7, abs:2.6, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:15, store:"Trivandrum", manager:"Vishnu", brand:"Suitor Guy", revenue:1465273, qty:439, yoy:56, walkins:312, bills:290, conversion:81.5, abs:2.2, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:16, store:"Edappally", manager:"Zorucci", brand:"Zorucci", revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:84.3, abs:2.8, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:1 },
+  { id:17, store:"Kottakkal", manager:"Zorucci", brand:"Zorucci", revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:84.9, abs:2.6, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:1 },
+  { id:18, store:"Perinthalmanna", manager:"Zorucci", brand:"Zorucci", revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:64.3, abs:2.6, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:459, targetTrend:-1 },
+  { id:19, store:"Manjeri", manager:"Zorucci", brand:"Zorucci", revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:64.2, abs:2.8, rating:86.1, targetAmount:1026679, targetPlanned:475, targetAchieved:439, targetTrend:-1 },
 ];
 
 export default function StoreInsights() {
+  /* === Live rows state; default to demo data === */
+  const [rows, setRows] = useState(ROWS);
+  const [loading, setLoading] = useState(false);
+
   const [query, setQuery] = useState("");
   const [storeFilter, setStoreFilter] = useState("All Stores");
   const [perfFilter, setPerfFilter] = useState("All Performance");
@@ -48,17 +103,47 @@ export default function StoreInsights() {
   const [expanded, setExpanded] = useState(() => new Set());
   const [compare, setCompare] = useState("Target");
 
+  /* === Fetch data on component mount === */
+  useEffect(() => {
+    let cancelled = false;
+    
+    (async () => {
+      setLoading(true);
+      try {
+        const liveData = await fetchSheetRows();
+        if (!cancelled && liveData.length > 0) {
+          setRows(liveData);
+          console.log('✅ Successfully loaded data from Google Sheets');
+        } else if (!cancelled) {
+          console.log('📋 Using fallback demo data');
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.warn('⚠️ Failed to load Google Sheets data, using demo data:', error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => { 
+      cancelled = true; 
+    };
+  }, []);
+
   const storeOptions = useMemo(
-    () => ["All Stores", ...Array.from(new Set(ROWS.map((r) => r.store)))],
-    []
+    () => ["All Stores", ...Array.from(new Set(rows.map((r) => r.store)))],
+    [rows]
   );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ROWS.filter((r) => {
+    return rows.filter((r) => {
       const textMatch =
         !q ||
-        r.store.toLowerCase().includes(q) ||
+        (r.store || "").toLowerCase().includes(q) ||
         (r.manager || "").toLowerCase().includes(q) ||
         (r.brand || "").toLowerCase().includes(q);
       const label = perfLabel(Number(r.conversion || 0));
@@ -66,7 +151,7 @@ export default function StoreInsights() {
       const storeMatch = storeFilter === "All Stores" || r.store === storeFilter;
       return textMatch && perfMatch && storeMatch;
     });
-  }, [query, storeFilter, perfFilter]);
+  }, [rows, query, storeFilter, perfFilter]);
 
   const toggleRow = useCallback((id) => {
     setExpanded((prev) => {
@@ -177,7 +262,10 @@ export default function StoreInsights() {
           {/* Card */}
           <div className="sp-card">
             <div className="sp-card-head">
-              <div className="sp-title">Store Performance</div>
+              <div className="sp-title">
+                Store Performance
+                {loading && <span style={{ marginLeft: 10, fontSize: '0.8em', opacity: 0.7 }}>Loading...</span>}
+              </div>
               <div className="sp-sub">
                 {new Date(`${month}-01`).toLocaleString("en-IN", { month: "long", year: "numeric" })} • {filtered.length} stores
               </div>
@@ -185,7 +273,7 @@ export default function StoreInsights() {
 
             <div className="sp-table-wrap">
               <div className="sp-table-viewport">
-                <Table hover variant="dark" borderless size="sm" className="sp-table ">
+                <Table hover variant="dark" borderless size="sm" className="sp-table">
                   <thead>
                     <tr>
                       <th style={{ width: 36 }} />
@@ -228,7 +316,7 @@ export default function StoreInsights() {
                             <td>
                               <div className="sp-store-title">{r.store}</div>
                               <div className="sp-store-sub">
-                                <span className={`sp-badge ${r.brand.toLowerCase()==="zorucci"?"is-zr":"is-sg"}`}>{r.brand}</span>
+                                <span className={`sp-badge ${(r.brand || "").toLowerCase() === "zorucci" ? "is-zr" : "is-sg"}`}>{r.brand}</span>
                                 <span className="sp-sep">•</span>
                                 <span className="sp-manager">{r.manager}</span>
                               </div>
@@ -320,7 +408,7 @@ export default function StoreInsights() {
                                       <div className="sp-sec-title">Sales</div>
                                       <div className="sp-kv"><span>Target</span><b>₹{fmt(r.targetAmount)}</b></div>
                                       <div className="sp-kv">
-                                        <span>Sheet Achieved</span>
+                                        <span>Achievement</span>
                                         <b>
                                           {Math.min(100, Math.round(((r.revenue || 0) / Math.max(1, r.targetAmount || 0)) * 100))}%
                                         </b>
