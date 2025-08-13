@@ -2,10 +2,11 @@
 import React, { useMemo, useState, useCallback } from "react";
 import {
   Container, Row, Col, Button, ButtonGroup, InputGroup,
-  Form, Dropdown, Table
+  Form, Dropdown, Table, ButtonToolbar
 } from "react-bootstrap";
 import {
-  FaSearch, FaChevronDown, FaChevronRight, FaDownload, FaFilter, FaArrowUp, FaArrowDown
+  FaSearch, FaChevronDown, FaChevronRight, FaDownload, FaFilter,
+  FaArrowUp, FaArrowDown
 } from "react-icons/fa";
 import "./Home.css";
 import HeroHeader from "../components/Header";
@@ -15,19 +16,28 @@ import StatsCards from "../components/StatsCards";
 const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
 const perfLabel = (v) => (v >= 85 ? "Excellent" : v >= 70 ? "Good" : v >= 50 ? "Average" : "Poor");
 
-/* ---------- Sample data (replace with API) ---------- */
+/* ---------- Exact table data (demo) ---------- */
+/* NOTE: keep shapes identical to screenshot; adjust values via API later */
 const ROWS = [
-  { id:1, store:"Thrissur",       brand:"Suitor Guy", revenue:1115673, qty:470, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:380, bills:325, conversion:86.1, rating:86.1 },
-  { id:2, store:"Palakkad",       brand:"Suitor Guy", revenue:845673,  qty:470, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:380, bills:325, conversion:86.1, rating:86.1 },
-  { id:3, store:"Edappal",        brand:"Suitor Guy", revenue:845673,  qty:470, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:380, bills:325, conversion:86.1, rating:86.1 },
-  { id:4, store:"Vadakara",       brand:"Suitor Guy", revenue:845673,  qty:411, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:373, bills:358, conversion:54.1, rating:86.1 },
-  { id:5, store:"Kalpetta",       brand:"Suitor Guy", revenue:845673,  qty:411, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:373, bills:358, conversion:54.1, rating:86.1 },
-  { id:6, store:"Kannur",         brand:"Suitor Guy", revenue:845673,  qty:354, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:356, bills:311, conversion:53.7, rating:86.1 },
-  { id:7, store:"Trivandrum",     brand:"Suitor Guy", revenue:845673,  qty:354, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:356, bills:311, conversion:53.7, rating:86.1 },
-  { id:8, store:"Edappally",      brand:"Zorucci",    revenue:845673,  qty:384, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:301, bills:256, conversion:76.1, rating:86.1 },
-  { id:9,  store:"Kottakkal",     brand:"Zorucci",    revenue:845673,  qty:384, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:301, bills:256, conversion:76.1, rating:86.1 },
-  { id:10, store:"Perinthalmanna",brand:"Zorucci",    revenue:845673,  qty:259, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:256, bills:244, conversion:92.4, rating:86.1 },
-  { id:11, store:"Manjeri",       brand:"Zorucci",    revenue:845673,  qty:332, targetAchieved:479, targetPlanned:475, targetAmount:1026679, targetTrend:-1, targetDelta:75,  walkins:304, bills:298, conversion:94.1, rating:86.1 },
+  { id:1, store:"Kottayam",       manager:"Sudheesh", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:86.1, abs:1.95, rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:2, store:"Perumbavoor",    manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:479, yoy:56, walkins:323, bills:300, conversion:84.9, abs:1.42, rating:86.1, perf:"Good", targetAmount:1026479, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:3, store:"Edappally",      manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:86.8, abs:1.26, rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:4, store:"Chavakkad",      manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1464712, qty:470, yoy:59, walkins:300, bills:320, conversion:86.1, abs:1.4,  rating:86.1, perf:"Good", targetAmount:1019876, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:5, store:"Thrissur",       manager:"Sufiar Dev", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:84.1, abs:2.1,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:6, store:"Palakkad",       manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:470, yoy:56, walkins:323, bills:300, conversion:84.7, abs:1.2,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:7, store:"Edappal",        manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:464, yoy:56, walkins:323, bills:300, conversion:84.3, abs:2.6,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:8, store:"Vadakara",       manager:"Suitor Guy", brand:"Suitor Guy", revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.9, abs:2.8,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:9, store:"Kottakkal",      manager:"Zorucci",    brand:"Zorucci",    revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.9, abs:2.6,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:10, store:"Perinthalmanna",manager:"Zorucci",    brand:"Zorucci",    revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.3, abs:2.3,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:11, store:"Manjeri",       manager:"Zorucci",    brand:"Zorucci",    revenue:1465273, qty:459, yoy:56, walkins:323, bills:300, conversion:84.6, abs:2.8,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:12, store:"Kozhikode",     manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:447, yoy:56, walkins:312, bills:290, conversion:84.2, abs:2.0,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:13, store:"Kalpetta",      manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:447, yoy:56, walkins:312, bills:290, conversion:84.2, abs:2.1,  rating:86.1, perf:"Good", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:14, store:"Kannur",        manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:439, yoy:56, walkins:312, bills:290, conversion:82.7, abs:2.6,  rating:86.1, perf:"Average", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:15, store:"Trivandrum",    manager:"Vishnu",     brand:"Suitor Guy", revenue:1465273, qty:439, yoy:56, walkins:312, bills:290, conversion:81.5, abs:2.2,  rating:86.1, perf:"Average", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:-1 },
+  { id:16, store:"Edappally",     manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:84.3, abs:2.8,  rating:86.1, perf:"Excellent", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:1 },
+  { id:17, store:"Kottakkal",     manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:84.9, abs:2.6,  rating:86.1, perf:"Excellent", targetAmount:1026679, targetPlanned:475, targetAchieved:479, targetTrend:1 },
+  { id:18, store:"Perinthalmanna",manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:64.3, abs:2.6,  rating:86.1, perf:"Average", targetAmount:1026679, targetPlanned:475, targetAchieved:459, targetTrend:-1 },
+  { id:19, store:"Manjeri",       manager:"Zorucci",    brand:"Zorucci",    revenue:1464272, qty:439, yoy:56, walkins:312, bills:290, conversion:64.2, abs:2.8,  rating:86.1, perf:"Poor", targetAmount:1026679, targetPlanned:475, targetAchieved:439, targetTrend:-1 },
 ];
 
 export default function StoreInsights() {
@@ -36,6 +46,7 @@ export default function StoreInsights() {
   const [perfFilter, setPerfFilter] = useState("All Performance");
   const [month, setMonth] = useState("2025-07");
   const [expanded, setExpanded] = useState(() => new Set());
+  const [compare, setCompare] = useState("Target");
 
   const storeOptions = useMemo(
     () => ["All Stores", ...Array.from(new Set(ROWS.map((r) => r.store)))],
@@ -45,7 +56,11 @@ export default function StoreInsights() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ROWS.filter((r) => {
-      const textMatch = !q || r.store.toLowerCase().includes(q) || (r.brand || "").toLowerCase().includes(q);
+      const textMatch =
+        !q ||
+        r.store.toLowerCase().includes(q) ||
+        (r.manager || "").toLowerCase().includes(q) ||
+        (r.brand || "").toLowerCase().includes(q);
       const label = perfLabel(Number(r.conversion || 0));
       const perfMatch = perfFilter === "All Performance" || label === perfFilter;
       const storeMatch = storeFilter === "All Stores" || r.store === storeFilter;
@@ -68,17 +83,18 @@ export default function StoreInsights() {
 
       <div style={{ background: "#0b0b0b", minHeight: "100vh" }}>
         <Container fluid className="sp-wrap">
+
           {/* Tabs */}
           <Row className="mb-2">
             <Col>
               <ButtonGroup size="sm" aria-label="Primary tabs">
-                <Button type="button" className="sp-tab sp-tab--active">OVERVIEW</Button>
-                <Button type="button" className="sp-tab">STORE INSIGHTS</Button>
+                <Button type="button" className="sp-tab">OVERVIEW</Button>
+                <Button type="button" className="sp-tab sp-tab--active">STORE INSIGHTS</Button>
               </ButtonGroup>
             </Col>
           </Row>
 
-          {/* Toolbar */}
+          {/* Toolbar row */}
           <Row className="g-2 sp-toolbar" role="region" aria-label="Filters">
             <Col xs={12} md={4}>
               <InputGroup className="sp-input">
@@ -122,6 +138,19 @@ export default function StoreInsights() {
             </Col>
 
             <Col xs="auto">
+              <Dropdown onSelect={(k) => setCompare(k || "Target")}>
+                <Dropdown.Toggle className="sp-dd">Compare with <b className="sp-dd-bold">{compare}</b></Dropdown.Toggle>
+                <Dropdown.Menu variant="dark" className="sp-dd-menu">
+                  {["Target", "Last Month", "LTM", "Forecast"].map((p) => (
+                    <Dropdown.Item key={p} eventKey={p}>
+                      {p}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown>
+            </Col>
+
+            <Col xs="auto">
               <Form.Control
                 type="month"
                 value={month}
@@ -132,14 +161,16 @@ export default function StoreInsights() {
             </Col>
 
             <Col xs="auto" className="ms-auto">
-              <Button type="button" className="sp-btn">
-                <FaFilter style={{ marginRight: 6 }} />
-                Filters
-              </Button>
-              <Button type="button" className="sp-btn ms-2">
-                <FaDownload style={{ marginRight: 6 }} />
-                Export
-              </Button>
+              <ButtonToolbar>
+                <Button type="button" className="sp-btn">
+                  <FaFilter style={{ marginRight: 6 }} />
+                  Filters
+                </Button>
+                <Button type="button" className="sp-btn ms-2">
+                  <FaDownload style={{ marginRight: 6 }} />
+                  Export
+                </Button>
+              </ButtonToolbar>
             </Col>
           </Row>
 
@@ -153,19 +184,19 @@ export default function StoreInsights() {
             </div>
 
             <div className="sp-table-wrap">
-              {/* viewport makes only the table body scroll; header stays sticky via CSS */}
               <div className="sp-table-viewport">
-                <Table hover variant="dark" borderless size="sm" className="sp-table">
+                <Table hover variant="dark" borderless size="sm" className="sp-table ">
                   <thead>
                     <tr>
                       <th style={{ width: 36 }} />
                       <th>Store</th>
                       <th>Revenue</th>
                       <th>Quantity</th>
-                      <th>Target Achieved</th>
+                      <th>YoY Growth</th>
                       <th>Walk-ins</th>
                       <th>Total Bills</th>
                       <th>Conversion %</th>
+                      <th>ABS</th>
                       <th>Rating</th>
                       <th>Performance</th>
                     </tr>
@@ -193,11 +224,13 @@ export default function StoreInsights() {
                               {open ? <FaChevronDown /> : <FaChevronRight />}
                             </td>
 
-                            {/* Store + brand line */}
+                            {/* Store + manager + brand line */}
                             <td>
                               <div className="sp-store-title">{r.store}</div>
-                              <div className={`sp-store-brand ${(r.brand || "").toLowerCase() === "zorucci" ? "zr" : "sg"}`}>
-                                {r.brand}
+                              <div className="sp-store-sub">
+                                <span className={`sp-badge ${r.brand.toLowerCase()==="zorucci"?"is-zr":"is-sg"}`}>{r.brand}</span>
+                                <span className="sp-sep">•</span>
+                                <span className="sp-manager">{r.manager}</span>
                               </div>
                             </td>
 
@@ -215,29 +248,38 @@ export default function StoreInsights() {
                             </td>
 
                             {/* Quantity */}
-                            <td>{r.qty}</td>
-
-                            {/* Target Achieved (screenshot style) */}
                             <td>
-                              <div className="sp-target-main">{achieved}</div>
-                              <div className={`sp-target-sub ${isUp ? "up" : "down"}`}>
-                                <span>Target : {planned}</span>
-                                {isUp ? (
-                                  <FaArrowUp className="arrow-up tiny" />
-                                ) : (
-                                  <FaArrowDown className="arrow-down tiny" />
-                                )}
+                              <div className="sp-qty-main">{r.qty}</div>
+                              <div className={`sp-qty-sub ${isUp ? "up" : "down"}`}>
+                                <span>Target: {planned}</span>
+                                {isUp ? <FaArrowUp className="arrow-up tiny" /> : <FaArrowDown className="arrow-down tiny" />}
                               </div>
                             </td>
 
+                            {/* YoY Growth */}
+                            <td>
+                              <div className="sp-yoy-main">{r.yoy}%</div>
+                              <div className="sp-yoy-sub">Target: 45%</div>
+                            </td>
+
                             {/* Walk-ins & Bills */}
-                            <td>{r.walkins}</td>
-                            <td>{r.bills}</td>
+                            <td>
+                              <div className="sp-walkins">{r.walkins}</div>
+                              <div className="sp-walkins-sub">LTM: 11%</div>
+                            </td>
+
+                            <td>
+                              <div className="sp-bills">{r.bills}</div>
+                              <div className="sp-bills-sub">LTM: 30%</div>
+                            </td>
 
                             {/* Conversion colored */}
                             <td className={conversion >= 90 ? "t-green" : conversion < 60 ? "t-red" : ""}>
                               {conversion.toFixed(1)}%
                             </td>
+
+                            {/* ABS */}
+                            <td>{Number(r.abs || 0).toFixed(2)}</td>
 
                             {/* Rating */}
                             <td>{rating.toFixed(1)}%</td>
@@ -251,13 +293,13 @@ export default function StoreInsights() {
                           {open && (
                             <tr className="sp-expand-row">
                               <td />
-                              <td colSpan={9}>
+                              <td colSpan={10}>
                                 <div className="sp-expand">
                                   <Row className="g-3">
                                     <Col md={4}>
                                       <div className="sp-sec-title">Store Details</div>
                                       <div className="sp-kv"><span>Brand</span><b>{r.brand}</b></div>
-                                      <div className="sp-kv"><span>Contact</span><b>—</b></div>
+                                      <div className="sp-kv"><span>Manager</span><b>{r.manager}</b></div>
                                     </Col>
 
                                     <Col md={4}>
@@ -275,7 +317,7 @@ export default function StoreInsights() {
                                     </Col>
 
                                     <Col md={4}>
-                                      <div className="sp-sec-title">Sale</div>
+                                      <div className="sp-sec-title">Sales</div>
                                       <div className="sp-kv"><span>Target</span><b>₹{fmt(r.targetAmount)}</b></div>
                                       <div className="sp-kv">
                                         <span>Sheet Achieved</span>
