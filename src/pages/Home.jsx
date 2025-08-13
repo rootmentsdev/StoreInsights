@@ -289,6 +289,7 @@ export default function StoreInsights() {
                               <span className={`sp-pill sp-${label.toLowerCase()}`}>{label}</span>
                             </td>
                           </tr>
+                          
 
                           {open && (
                             <tr className="sp-expand-row">
